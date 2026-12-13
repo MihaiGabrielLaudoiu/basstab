@@ -1,0 +1,31 @@
+{
+  "title": "Another One Bites the Dust (riff de bajo, inicio)",
+  "source": "Transcripción manual de referencia (ground truth casero, aprox.): 2 compases en Mi menor a 116 BPM, corcheas. No es la grabación; úsalo para comparar salidas de detección nota a nota, tolerando desfase de inicio.",
+  "bpm": 116.0,
+  "beats_per_bar": 4,
+  "slot_s": 0.25862068,
+  "notes": [
+    {"start": 0.0000, "dur": 0.2328, "midi": 40},
+    {"start": 0.2586, "dur": 0.2328, "midi": 40},
+    {"start": 0.7759, "dur": 0.2328, "midi": 40},
+    {"start": 1.2931, "dur": 0.2328, "midi": 40},
+    {"start": 1.5517, "dur": 0.2328, "midi": 43},
+    {"start": 1.8103, "dur": 0.2328, "midi": 45},
+    {"start": 2.0690, "dur": 0.2328, "midi": 43},
+    {"start": 2.5862, "dur": 0.2328, "midi": 40},
+    {"start": 2.8448, "dur": 0.2328, "midi": 40},
+    {"start": 3.3621, "dur": 0.2328, "midi": 38},
+    {"start": 3.6207, "dur": 0.2328, "midi": 47},
+    {"start": 4.1379, "dur": 0.2328, "midi": 40},
+    {"start": 4.3966, "dur": 0.2328, "midi": 40},
+    {"start": 4.9138, "dur": 0.2328, "midi": 40},
+    {"start": 5.4310, "dur": 0.2328, "midi": 40},
+    {"start": 5.6897, "dur": 0.2328, "midi": 43},
+    {"start": 5.9483, "dur": 0.2328, "midi": 45},
+    {"start": 6.2069, "dur": 0.2328, "midi": 43},
+    {"start": 6.7241, "dur": 0.2328, "midi": 40},
+    {"start": 6.9828, "dur": 0.2328, "midi": 40},
+    {"start": 7.5000, "dur": 0.2328, "midi": 38},
+    {"start": 7.7586, "dur": 0.2328, "midi": 35}
+  ]
+}

@@ -1,0 +1,17 @@
+/target
+/.venv
+/.claude
+/work
+
+# Datasets y audio de terceros (no se publican)
+bass-tabs/
+*.jsonl
+*.wav
+*.mp3
+*.flac
+
+# Dependencias de la UI de terceros (alphaTab, fuentes, soundfonts)
+web/vendor/
+
+# Local
+*.log

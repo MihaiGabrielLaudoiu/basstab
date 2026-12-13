@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>basstab · tablatura desde audio</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0f1115;
+    --panel: #161a21;
+    --panel-2: #12151b;
+    --line: #23262e;
+    --text: #e6e8ec;
+    --muted: #8b93a3;
+    --accent: #2f6fed;
+    --accent-2: #3f7ff0;
+    --ok: #43c17a;
+    --warn: #e8b447;
+    --err: #ff7a7a;
+  }
+  * { box-sizing: border-box; }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  main {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px;
+    align-items: start;
+  }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .panel h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--muted);
+    margin: 0;
+    padding: 13px 14px 0;
+  }
+  .form { padding: 12px 14px 16px; display: grid; gap: 14px; }
+  .field { display: grid; gap: 6px; }
+  .field > label { font-size: 12px; color: var(--muted); }
+  input[type="url"], select {
+    width: 100%;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: #0c0e13;
+    border: 1px solid #303744;
+    border-radius: 7px;
+    padding: 9px 10px;
+    outline: none;
+  }
+  input[type="url"]:focus, select:focus { border-color: var(--accent); }
+  .segmented { display: flex; gap: 8px; }
+  .segmented label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    border: 1px solid #303744;
+    border-radius: 7px;
+    cursor: pointer;
+    background: #0c0e13;
+    font-size: 13px;
+  }
+  .segmented label:has(input:checked) {
+    border-color: var(--accent);
+    background: rgba(47, 111, 237, .14);
+  }
+  .segmented input { accent-color: var(--accent); }
+  .segmented small { display: block; color: var(--muted); font-size: 11px; }
+  .drop {
+    border: 1px dashed #3a4232;
+    border-radius: 8px;
+    padding: 18px 12px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .drop.drag { border-color: var(--accent); background: rgba(47, 111, 237, .1); }
+  .drop strong { color: var(--text); font-weight: 600; }
+  .drop .file-name { display: block; margin-top: 6px; color: var(--accent-2); font-size: 12px; }
+  button {
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: #262b35;
+    border: 1px solid #333a47;
+    border-radius: 7px;
+    padding: 8px 13px;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: #2f3542; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent-2); }
+  button.primary:hover:not(:disabled) { background: var(--accent-2); }
+  .actions { display: flex; gap: 10px; align-items: center; }
+  .status {
+    font-size: 12.5px;
+    color: var(--muted);
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .status .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--muted); flex: none;
+  }
+  .status.queued .dot { background: var(--warn); }
+  .status.processing .dot { background: var(--accent); animation: pulse 1.1s infinite; }
+  .status.completed .dot { background: var(--ok); }
+  .status.failed { color: var(--err); }
+  .status.failed .dot { background: var(--err); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .result { display: none; }
+  .result.visible { display: block; }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel-2);
+  }
+  .control { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #b7becc; }
+  input[type="range"] { width: 120px; accent-color: var(--accent); }
+  input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+  #speedVal { min-width: 38px; color: var(--text); font-variant-numeric: tabular-nums; }
+  #tab { min-height: 260px; padding: 8px; }
+  #tab .at-cursor-bar { background: rgba(47, 111, 237, .14); }
+  .downloads { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .downloads a {
+    font-size: 12.5px;
+    color: var(--text);
+    text-decoration: none;
+    background: #262b35;
+    border: 1px solid #333a47;
+    border-radius: 999px;
+    padding: 7px 14px;
+  }
+  .downloads a:hover { background: #2f3542; }
+  .ascii {
+    border-top: 1px solid var(--line);
+    background: #0c0e13;
+    color: #cfe0ff;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 12px;
+    margin: 0;
+    overflow-x: auto;
+    max-height: 320px;
+  }
+  .hint { font-size: 11.5px; color: #6f7786; line-height: 1.5; margin: 0; padding: 0 14px 14px; }
+  .empty {
+    padding: 42px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>basstab · tablatura desde audio</h1>
+  <span class="sub">EADG · alphaTab local · borrador editable, no transcripción perfecta</span>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Nuevo trabajo</h2>
+    <form class="form" id="form">
+      <div class="field">
+        <label>¿Qué quieres transcribir?</label>
+        <div class="segmented">
+          <label>
+            <input type="radio" name="mode" value="bass" checked>
+            <span>Línea de bajo<small>separa el stem con demucs</small></span>
+          </label>
+          <label>
+            <input type="radio" name="mode" value="melody">
+            <span>Melodía<small>usa el audio tal cual</small></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="level">Dificultad</label>
+        <select id="level" name="level">
+          <option value="easy">Fácil</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Difícil</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="url">URL de audio o vídeo</label>
+        <input id="url" name="url" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
+      </div>
+
+      <div class="drop" id="drop" role="button" tabindex="0">
+        <strong>Arrastra un archivo</strong> o haz clic para elegirlo
+        <span class="file-name" id="fileName">WAV, MP3, FLAC, OGG, M4A…</span>
+        <input id="file" type="file" accept="audio/*,video/*" hidden>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="submit" type="submit">Generar tablatura</button>
+        <button id="cancel" type="button" hidden>Ocultar resultado</button>
+      </div>
+      <p class="hint">Solo se procesa un trabajo a la vez. El modo bajo puede tardar varios minutos (separación con demucs en CPU). Usa material propio o con permiso: la descarga de YouTube está sujeta a sus términos.</p>
+    </form>
+    <div class="status" id="status" aria-live="polite">
+      <span class="dot"></span><span id="statusText">Listo para empezar.</span>
+    </div>
+  </section>
+
+  <section class="panel result" id="result">
+    <div class="toolbar">
+      <button id="play" class="primary" disabled>Reproducir</button>
+      <button id="stop" disabled>Parar</button>
+      <label class="control">Velocidad
+        <input id="speed" type="range" min="0.25" max="2" step="0.05" value="1">
+        <span id="speedVal">1.00x</span>
+      </label>
+      <label class="control"><input id="loop" type="checkbox"> Bucle</label>
+    </div>
+    <div id="practice"></div>
+    <div id="tab"></div>
+    <div id="editor"></div>
+    <div class="downloads" id="downloads"></div>
+    <pre class="ascii" id="ascii"></pre>
+    <p class="hint">La tablatura es un borrador: corrige cuerdas y trastes con el editor. La reproducción usa el soundfont local de alphaTab.</p>
+  </section>
+
+  <section class="panel result" id="placeholder">
+    <div class="empty">Genera un trabajo para ver aquí la tablatura, el reproductor y las exportaciones.</div>
+  </section>
+</main>
+
+<script type="module">
+  import * as alphaTab from "./vendor/alphatab/alphaTab.min.mjs";
+  import { createPracticeControls } from "./practice.js";
+  import { createEditor } from "./editor.js";
+
+  const form = document.getElementById("form");
+  const urlEl = document.getElementById("url");
+  const levelEl = document.getElementById("level");
+  const fileEl = document.getElementById("file");
+  const dropEl = document.getElementById("drop");
+  const fileNameEl = document.getElementById("fileName");
+  const submitBtn = document.getElementById("submit");
+  const cancelBtn = document.getElementById("cancel");
+  const statusEl = document.getElementById("status");
+  const statusText = document.getElementById("statusText");
+  const resultEl = document.getElementById("result");
+  const placeholderEl = document.getElementById("placeholder");
+  const tabEl = document.getElementById("tab");
+  const asciiEl = document.getElementById("ascii");
+  const downloadsEl = document.getElementById("downloads");
+
+  let selectedFile = null;
+  let jobId = null;
+  let pollTimer = null;
+  let api = null;
+
+  function selectedMode() {
+    return form.querySelector('input[name="mode"]:checked').value;
+  }
+
+  function setStatus(kind, text) {
+    statusEl.className = "status" + (kind ? " " + kind : "");
+    statusText.textContent = text;
+  }
+
+  function setBusy(busy) {
+    submitBtn.disabled = busy;
+    submitBtn.textContent = busy ? "Procesando…" : "Generar tablatura";
+  }
+
+  function pickFile(file) {
+    selectedFile = file || null;
+    fileNameEl.textContent = selectedFile ? selectedFile.name : "WAV, MP3, FLAC, OGG, M4A…";
+    if (selectedFile) {
+      urlEl.value = "";
+    }
+  }
+
+  dropEl.addEventListener("click", () => fileEl.click());
+  dropEl.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      fileEl.click();
+    }
+  });
+  fileEl.addEventListener("change", () => pickFile(fileEl.files[0]));
+
+  for (const eventName of ["dragenter", "dragover"]) {
+    dropEl.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      dropEl.classList.add("drag");
+    });
+  }
+  for (const eventName of ["dragleave", "drop"]) {
+    dropEl.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      dropEl.classList.remove("drag");
+    });
+  }
+  dropEl.addEventListener("drop", (event) => {
+    const file = event.dataTransfer.files && event.dataTransfer.files[0];
+    if (file) pickFile(file);
+  });
+
+  urlEl.addEventListener("input", () => {
+    if (urlEl.value.trim()) pickFile(null);
+  });
+
+  async function createJob() {
+    const mode = selectedMode();
+    const level = levelEl.value;
+    if (selectedFile) {
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+      formData.append("mode", mode);
+      formData.append("level", level);
+      return fetch("/jobs", { method: "POST", body: formData });
+    }
+    const url = urlEl.value.trim();
+    if (!url) {
+      throw new Error("Escribe una URL o elige un archivo.");
+    }
+    return fetch("/jobs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, mode, level }),
+    });
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (pollTimer) return;
+    setBusy(true);
+    setStatus("queued", "Enviando trabajo…");
+    resultEl.classList.remove("visible");
+    placeholderEl.classList.add("visible");
+    placeholderEl.querySelector(".empty").textContent =
+      "Separando y transcribiendo… esto puede tardar varios minutos.";
+
+    try {
+      const response = await createJob();
+      if (response.status === 503) {
+        throw new Error("Ya hay un trabajo en curso. Espera a que termine.");
+      }
+      if (!response.ok) {
+        let detail = "No se pudo crear el trabajo.";
+        try {
+          const data = await response.json();
+          if (data && data.error) detail = data.error;
+        } catch (_) { /* sin cuerpo JSON */ }
+        throw new Error(detail);
+      }
+      const data = await response.json();
+      jobId = data.id;
+      setStatus("queued", "En cola…");
+      startPolling();
+    } catch (error) {
+      setBusy(false);
+      setStatus("failed", error.message || String(error));
+    }
+  });
+
+  cancelBtn.addEventListener("click", () => {
+    resultEl.classList.remove("visible");
+    placeholderEl.classList.add("visible");
+  });
+
+  function startPolling() {
+    clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      if (!jobId) return;
+      try {
+        const response = await fetch(`/jobs/${jobId}`, { cache: "no-store" });
+        if (!response.ok) throw new Error("Error al consultar el estado.");
+        const job = await response.json();
+        if (job.status === "queued") {
+          setStatus("queued", "En cola…");
+        } else if (job.status === "processing") {
+          setStatus("processing", "Procesando: ingest → separación → transcribe…");
+        } else if (job.status === "completed") {
+          stopPolling();
+          setStatus("completed", "Tablatura lista.");
+          setBusy(false);
+          await loadResult(job.id);
+        } else if (job.status === "failed") {
+          stopPolling();
+          setStatus("failed", "Falló: " + (job.error || "error desconocido"));
+          setBusy(false);
+        }
+      } catch (error) {
+        stopPolling();
+        setStatus("failed", error.message || String(error));
+        setBusy(false);
+      }
+    }, 1500);
+  }
+
+  function stopPolling() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+
+  async function loadResult(id) {
+    const texResponse = await fetch(`/jobs/${id}/tab.alphatex`, { cache: "no-store" });
+    if (!texResponse.ok) {
+      setStatus("failed", "No se pudo cargar la tablatura.");
+      return;
+    }
+    const tex = (await texResponse.text()).trim();
+
+    const txtResponse = await fetch(`/jobs/${id}/tab.txt`, { cache: "no-store" });
+    asciiEl.textContent = txtResponse.ok ? await txtResponse.text() : "(sin ASCII)";
+
+    downloadsEl.replaceChildren();
+    const formats = [
+      ["txt", "Texto (.txt)"],
+      ["alphatex", "AlphaTex (.alphatex)"],
+      ["mid", "MIDI (.mid)"],
+      ["musicxml", "MusicXML (.musicxml)"],
+    ];
+    for (const [ext, label] of formats) {
+      const link = document.createElement("a");
+      link.href = `/jobs/${id}/tab.${ext}`;
+      link.textContent = label;
+      link.setAttribute("download", `basstab-${id}.${ext}`);
+      downloadsEl.appendChild(link);
+    }
+
+    placeholderEl.classList.remove("visible");
+    resultEl.classList.add("visible");
+    cancelBtn.hidden = false;
+
+    ensureApi();
+    setStatus("completed", "Tablatura lista.");
+    try {
+      api.tex(tex);
+    } catch (error) {
+      setStatus("failed", "AlphaTex inválido: " + (error.message || String(error)));
+    }
+  }
+
+  function ensureApi() {
+    if (api) return;
+    api = new alphaTab.AlphaTabApi(tabEl, {
+      tex: true,
+      core: { fontDirectory: "./vendor/alphatab/font/", includeNoteBounds: true },
+      player: {
+        playerMode: alphaTab.PlayerMode.EnabledSynthesizer,
+        soundFont: "./vendor/alphatab/soundfont/sonivox.sf2",
+        scrollElement: "html",
+        enableCursor: true,
+      },
+      display: { layoutMode: alphaTab.LayoutMode.Page },
+    });
+
+    const playBtn = document.getElementById("play");
+    const stopBtn = document.getElementById("stop");
+    const speedEl = document.getElementById("speed");
+    const speedVal = document.getElementById("speedVal");
+    const loopEl = document.getElementById("loop");
+
+    api.playerReady.on(() => {
+      playBtn.disabled = false;
+      stopBtn.disabled = false;
+    });
+    api.playerStateChanged.on((args) => {
+      playBtn.textContent = args.state === 1 ? "Pausa" : "Reproducir";
+    });
+    api.error.on((error) => {
+      setStatus("failed", "alphaTab: " + (error && error.message ? error.message : String(error)));
+    });
+
+    playBtn.addEventListener("click", () => api.playPause());
+    stopBtn.addEventListener("click", () => api.stop());
+    speedEl.addEventListener("input", () => {
+      const value = Number(speedEl.value);
+      api.playbackSpeed = value;
+      speedVal.textContent = value.toFixed(2) + "x";
+    });
+    loopEl.addEventListener("change", () => {
+      api.isLooping = loopEl.checked;
+    });
+    api.playbackSpeed = Number(speedEl.value);
+    speedVal.textContent = Number(speedEl.value).toFixed(2) + "x";
+
+    createPracticeControls(api, document.getElementById("practice"));
+    createEditor(api, document.getElementById("editor"));
+  }
+</script>
+</body>
+</html>

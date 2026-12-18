@@ -10,7 +10,6 @@ pub mod musicxml;
 pub mod pipeline;
 pub mod pitch;
 pub mod rhythm;
-pub mod scrape;
 pub mod separate;
 pub mod server;
 pub mod synth;

@@ -5,7 +5,7 @@
 //!   `source_url`; si es `NULL`, se deduplica por `id`).
 //! - [`Library::search`], [`Library::get`] y [`Library::count`] para consultar.
 //! - [`Library::import_jsonl`] carga un `.jsonl` (o un directorio con `*.jsonl`,
-//!   como `work/scraped/`) e inserta cada línea como canción.
+//!   como `work/`) e inserta cada línea como canción.
 //!
 //! La tabla `songs` guarda `id, artist, title, instrument, source, source_url,
 //! tab_text, tuning, fetched_at`. `fetched_at` es Unix en segundos.
@@ -188,7 +188,7 @@ impl Library {
     }
 
     /// Carga canciones desde un archivo JSONL (una canción por línea) o desde un
-    /// directorio que contenga `*.jsonl` (p. ej. `work/scraped/`).
+    /// directorio que contenga `*.jsonl` (p. ej. `work/`).
     ///
     /// Devuelve el número de canciones insertadas/actualizadas.
     pub fn import_jsonl(&self, path: impl AsRef<Path>) -> Result<usize, String> {
@@ -401,12 +401,12 @@ mod tests {
     }
 
     #[test]
-    fn importa_jsonl_y_directorio_scraped() {
+    fn importa_jsonl_y_directorio() {
         let dir = temp_dir("jsonl");
-        let scraped = dir.join("scraped");
-        std::fs::create_dir_all(&scraped).unwrap();
+        let tabs = dir.join("tabs");
+        std::fs::create_dir_all(&tabs).unwrap();
         std::fs::write(
-            scraped.join("a.jsonl"),
+            tabs.join("a.jsonl"),
             concat!(
                 "{\"id\":\"1\",\"artist\":\"Muse\",\"title\":\"Hysteria\",\"tab_text\":\"G|--|\",\"source_url\":\"https://x/1\"}\n",
                 "{\"artist\":\"Tool\",\"title\":\"Schism\",\"tab\":\"D|--|\",\"url\":\"https://x/2\"}\n"
@@ -414,14 +414,14 @@ mod tests {
         )
         .unwrap();
         std::fs::write(
-            scraped.join("b.jsonl"),
+            tabs.join("b.jsonl"),
             "{\"artist\":\"RATM\",\"title\":\"Testify\",\"text\":\"A|--|\"}\n",
         )
         .unwrap();
-        std::fs::write(scraped.join("ignore.txt"), "nope").unwrap();
+        std::fs::write(tabs.join("ignore.txt"), "nope").unwrap();
 
         let lib = Library::open(dir.join("library.db")).unwrap();
-        let imported = lib.import_jsonl(&scraped).unwrap();
+        let imported = lib.import_jsonl(&tabs).unwrap();
         assert_eq!(imported, 3);
         assert_eq!(lib.count().unwrap(), 3);
         let muse = lib.search("Muse", 10).unwrap();

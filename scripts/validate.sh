@@ -1,5 +1,5 @@
 #!/bin/bash
-# validate.sh - validacion con tabs reales de bigbasstabs.
+# validate.sh - validacion de tu propio JSONL de tabs (no incluido en el repo).
 #
 # Para cada cancion: baja 60-90 s de audio de YouTube (yt-dlp), separa el
 # bajo con demucs (un trabajo a la vez) y compara la secuencia de notas del
@@ -11,7 +11,7 @@ export LC_ALL=C
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT" || exit 2
 
-JSONL=${TAB_JSONL:-$HOME/Projects/basstab/work/scraped/bigbasstabs.jsonl}
+JSONL=${TAB_JSONL:-work/tabs.jsonl}
 CACHE=${CACHE:-work/cache/validate}
 BIN=${BIN:-target/release/basstab}
 SONG_SECS=${SONG_SECS:-90}
@@ -29,7 +29,7 @@ if [ -z "$YTDLP" ]; then
 fi
 
 if [ -z "${DEMUCS:-}" ]; then
-  for cand in "$ROOT/.venv/bin/demucs" "$HOME/Projects/basstab/.venv/bin/demucs"; do
+  for cand in "$ROOT/.venv/bin/demucs"; do
     if [ -x "$cand" ]; then
       DEMUCS=$cand
       break
@@ -46,7 +46,7 @@ fi
 export DEMUCS
 
 if [ ! -f "$JSONL" ]; then
-  echo "validate: no existe $JSONL (usa: basstab scrape bigbasstabs --max 60)" >&2
+  echo "validate: no existe $JSONL (usa TAB_JSONL=ruta/a/tus-tabs.jsonl)" >&2
   exit 2
 fi
 if [ ! -x "$BIN" ]; then
@@ -73,8 +73,8 @@ find_index() {
   fi
 }
 
-# Canciones reconocibles de 4 cuerdas presentes en el jsonl del scraper.
-# indice fijo de respaldo (scrape --max 60 sobre bigbasstabs).
+# Canciones reconocibles de 4 cuerdas presentes en tu JSONL.
+# indice fijo de respaldo (orden de tu JSONL).
 NAMES=(
   "Metallica|The Unforgiven|Metallica The Unforgiven|40"
   "Red Hot Chili Peppers|Dani California|Red Hot Chili Peppers Dani California|35"
@@ -101,7 +101,7 @@ fetch_audio() {
 }
 
 printf 'Validacion con tabs reales — %s\n\n' "$(date -u +%F)" >"$OUT_DOC"
-printf 'Audio de YouTube (primeros %s s) separado con htdemucs; tab de `bigbasstabs.jsonl`.\n\n' "$SONG_SECS" >>"$OUT_DOC"
+printf 'Audio de YouTube (primeros %s s) separado con htdemucs; tab de tu JSONL.\n\n' "$SONG_SECS" >>"$OUT_DOC"
 printf '| Cancion | notas tab | notas pipeline | LCS exacto | pitch-class | ±1 semitono | offset | LCS transpuesto |\n' >>"$OUT_DOC"
 printf '|---|---:|---:|---:|---:|---:|---:|---:|\n' >>"$OUT_DOC"
 
@@ -186,7 +186,7 @@ done <"$ROWS"
 
 {
   printf '\n## Metodo\n\n'
-  printf -- '- Tab: `src/scrape.rs` (JSONL) y `src/tabparse.rs` (guiones `—` normalizados).\n'
+  printf -- '- Tab: `src/validate.rs` (JSONL) y `src/tabparse.rs` (guiones `—` normalizados).\n'
   printf -- '- Audio: `yt-dlp` (primeros %s s, cache en `%s`), separacion con `scripts/demucs-on-demand.sh` (htdemucs, un trabajo a la vez, nice).\n' "$SONG_SECS" "$CACHE"
   printf -- '- Comparacion: LCS sobre secuencias MIDI (sin tiempos, la tab no los trae), nivel `%s` para medir transcripcion sin que la simplificacion por dificultad borre notas.\n' "$LEVEL"
   printf -- '- Similitud: `LCS/n_est` (fraccion de la secuencia detectada que aparece, en orden, en la tab). La tab cubre la cancion completa y el audio solo %s s, asi que normalizar por el total de la tab diluiria la medida; la columna tab/pipeline muestra `n_ref/n_est`.\n' "$SONG_SECS"

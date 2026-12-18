@@ -33,7 +33,6 @@ flowchart LR
 - **Tono**: YIN por frame; la mediana de 5 frames elimina errores de octava de un solo frame.
 - **Digitación**: programación dinámica sobre las cuerdas E1 A1 D2 G2, trastes 0–20, con coste por distancia de traste y por saltos de mano, para que la tab sea tocable.
 - **Servidor**: `basstab serve` expone una pequeña UI web local.
-- **Scraping**: `basstab scrape` lee sitemaps y comprueba `robots.txt` antes de cada petición.
 
 ## Uso
 
@@ -63,13 +62,12 @@ A|------------------------------------------2-|
 E|--------------------------------------------|
 ```
 
-Tests: `cargo test --release` pasa en el árbol publicado (los 5 tests que necesitan HTML de terceros están marcados con `#[ignore]`, ver abajo).
+Tests: `cargo test --release` pasa en el árbol publicado.
 
 ## Decisiones de configuración
 
 - **Pocos recursos por defecto.** Los trabajos pesados van con `nice -n 19` y de uno en uno.
 - **Sin secretos ni llamadas a la nube** en el pipeline principal.
-- **Scraper educado**: respeta `robots.txt` y descarta rutas prohibidas antes de hacer ninguna petición.
 - **Los datos no están en el repo.** Los corpus de tabs y los HTML de terceros quedan fuera (ver `.gitignore`); sus derechos son de sus autores.
 
 ## Qué no se incluye

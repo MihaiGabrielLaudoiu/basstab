@@ -232,14 +232,6 @@ fn main() {
         }
         return;
     }
-    if args.first().map(|s| s.as_str()) == Some("scrape") {
-        args.remove(0);
-        if let Err(e) = basstab::scrape::cli_scrape(&args) {
-            eprintln!("error: {e}");
-            std::process::exit(2);
-        }
-        return;
-    }
 
     let path = args.first().expect("uso: basstab bass.wav");
     let (x, sr) = read_mono(path);

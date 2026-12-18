@@ -141,7 +141,7 @@ fn parse_string_line(line: &str) -> Option<RawLine> {
     None
 }
 
-/// Normaliza guiones tipograficos a `-` (bigbasstabs usa `—` U+2014).
+/// Normaliza guiones tipograficos a `-` (algunas tabs usan `—` U+2014).
 pub fn normalize_tab_text(input: &str) -> String {
     input.replace(['\u{2014}', '\u{2013}', '\u{2212}'], "-")
 }

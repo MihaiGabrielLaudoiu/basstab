@@ -285,7 +285,7 @@ fn parse_error_when_no_tab_lines() {
 
 #[test]
 fn parse_digit_runs_split_when_not_valid_fret() {
-    // bigbasstabs compacta notas seguidas sin guiones: "53" son trastes 5 y 3,
+    // algunas tabs compactan notas seguidas sin guiones: "53" son trastes 5 y 3,
     // "76797" son 7,6,7,9,7; "12" sigue siendo un solo traste de dos digitos.
     let tab = "G|----------|\nD|--53-76797|\nA|----------|\nE|----------|\n";
     let p = tabparse::parse_tab(tab).unwrap();

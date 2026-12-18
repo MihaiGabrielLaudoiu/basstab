@@ -11,6 +11,6 @@ dir=$HOME/orca/workspaces/basstab/$name
   git add -A
   git commit -q -m "chore: notes rename and fmt" || true
 )
-cd "$HOME/Projects/basstab"
+cd "$(dirname "$0")/.." || exit 2
 git merge --no-edit "$name" 2>&1 | tail -3
 nice -n 19 cargo test --quiet 2>&1 | grep -E "test result|error|FAILED"

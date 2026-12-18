@@ -38,7 +38,7 @@ fn octave_share_counts_multiples_of_twelve() {
 
 #[test]
 fn parse_em_dash_tab() {
-    // bigbasstabs usa U+2014 en vez de guion.
+    // algunas tabs usan U+2014 en vez de guion.
     let tab = "G\u{2014}\u{2014}\u{2014}\u{2014}5\u{2014}\u{2014}\u{2014}\nD\u{2014}\u{2014}2\u{2014}\u{2014}\u{2014}\u{2014}\u{2014}\u{2014}\nA\u{2014}\u{2014}\u{2014}\u{2014}\u{2014}\u{2014}\u{2014}\u{2014}\nE\u{2014}\u{2014}\u{2014}\u{2014}\u{2014}\u{2014}\u{2014}\u{2014}";
     let p = tabparse::parse_tab(tab).expect("parse");
     assert_eq!(p.notes.len(), 2);

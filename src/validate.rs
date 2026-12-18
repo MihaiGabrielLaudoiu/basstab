@@ -1,4 +1,4 @@
-//! Validacion contra tabs reales (bigbasstabs).
+//! Validacion contra tabs reales de un JSONL propio (artist, title, tab_text).
 //!
 //! La tab no trae tiempos: se comparan SECUENCIAS de notas (MIDI) con LCS
 //! exacto, plegado a pitch-class y con tolerancia +-1 semitono. Ademas se
@@ -173,8 +173,16 @@ fn read_mono(path: &str) -> Result<(Vec<f32>, f32), String> {
     ))
 }
 
-/// Carga la entrada `index` (0-based) del JSONL de scraper.
-pub fn load_scraped(path: &str, index: usize) -> Result<crate::scrape::ScrapedTab, String> {
+/// Entrada de un JSONL de tabs (una cancion por linea).
+#[derive(serde::Deserialize)]
+pub struct TabEntry {
+    pub artist: String,
+    pub title: String,
+    pub tab_text: String,
+}
+
+/// Carga la entrada `index` (0-based) del JSONL de tabs.
+pub fn load_tab(path: &str, index: usize) -> Result<TabEntry, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("tab-jsonl: {e}"))?;
     let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
     let line = lines
@@ -199,10 +207,10 @@ pub fn validate(
     index: usize,
     opts: Opts,
 ) -> Result<Report, String> {
-    let scraped = load_scraped(tab_jsonl, index)?;
-    let reference = reference_midis(&scraped.tab_text)?;
+    let entry = load_tab(tab_jsonl, index)?;
+    let reference = reference_midis(&entry.tab_text)?;
     let (mono, sr) = read_mono(bass_wav)?;
-    validate_samples(&mono, sr, &reference, opts, &scraped.artist, &scraped.title)
+    validate_samples(&mono, sr, &reference, opts, &entry.artist, &entry.title)
 }
 
 pub fn print_report(rep: &Report) {

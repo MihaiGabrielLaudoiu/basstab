@@ -33,7 +33,6 @@ flowchart LR
 - **Pitch**: YIN per frame; the 5-frame median removes single-frame octave errors.
 - **Fretting**: dynamic programming over strings E1 A1 D2 G2, frets 0–20, with a cost for fret distance and for hand jumps, so the tab stays playable.
 - **Server**: `basstab serve` exposes a small local web UI (axum).
-- **Scraping**: `basstab scrape` reads sitemaps and checks `robots.txt` before each request.
 
 ## Usage
 
@@ -63,13 +62,12 @@ A|------------------------------------------2-|
 E|--------------------------------------------|
 ```
 
-Tests: `cargo test --release` passes on the published tree (the 5 tests that need third-party HTML fixtures are marked `#[ignore]`, see below).
+Tests: `cargo test --release` passes on the published tree.
 
 ## Configuration decisions
 
 - **Low-resource by default.** Heavy jobs run with `nice -n 19` and one at a time.
 - **No secrets, no cloud calls** in the core pipeline.
-- **Scraper is polite**: it respects `robots.txt` and rejects disallowed paths before any request.
 - **Data is not in the repo.** Tab corpora and third-party HTML fixtures are excluded (see `.gitignore`); their copyright belongs to their authors.
 
 ## What is not included
